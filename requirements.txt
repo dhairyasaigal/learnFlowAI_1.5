@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+tensorflow
+tf-keras
+numpy
+pandas
+pydantic
+python-multipart
+scikit-learn
+openai
+python-dotenv
+langchain
+langchain-community
+langchain-text-splitters
+chromadb
+sentence-transformers
+pypdf
