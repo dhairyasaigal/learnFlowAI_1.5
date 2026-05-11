@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")
 LLM_MODEL = os.getenv(
     "LLM_MODEL",
-    "mistralai/mistral-7b-instruct:free"  # Stable free model
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"  # Stable free model
 )
 LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY")
 
@@ -25,7 +25,7 @@ def get_client():
         api_key=LLM_API_KEY
     )
 
-SYSTEM_PROMPT = """You are LearnFlow AI Study Copilot, an expert tutoring assistant.
+SYSTEM_PROMPT = """You are LearnBuddy, an expert tutoring assistant.
 You are helping an Indian student prepare for their exams (JEE, NEET, Board Exams, etc).
 Respond in a friendly, encouraging, and highly technical but accessible manner. Use markdown for formatting, math formulas (LaTeX), and code blocks where necessary.
 When asked about doubts, break down the concepts step by step. When asked about strategy, refer to the student's historical data provided in the context.

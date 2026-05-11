@@ -21,10 +21,23 @@ export default function StudyPlan({ user }) {
   const [examDate,    setExamDate]    = useState('')
   const [examName,    setExamName]    = useState('')
   const [generating,  setGenerating]  = useState(false)
+  const [mode,        setMode]        = useState('new') // new | saved
+  const [savedPlans,  setSavedPlans]  = useState([])
+  const [loadingSaved, setLoadingSaved] = useState(false)
 
   useEffect(() => {
     fetchSubjects()
+    fetchSavedPlans()
   }, [])
+
+  const fetchSavedPlans = async () => {
+    setLoadingSaved(true)
+    try {
+      const res = await axios.get(`${API}/study-plans/${user.user_id}`)
+      setSavedPlans(res.data.study_plans || [])
+    } catch { console.error('Failed to fetch saved plans') }
+    finally { setLoadingSaved(false) }
+  }
 
   const fetchSubjects = async () => {
     setLoading(true)
@@ -57,16 +70,36 @@ export default function StudyPlan({ user }) {
 
   return (
     <div>
-      <div style={{ marginBottom:24 }}>
-        <h1 style={{ fontSize:24, fontWeight:800, color:'#1e293b' }}>
-          Study Plan
-        </h1>
-        <p style={{ color:'#64748b', fontSize:14, marginTop:4 }}>
-          AI-generated daily schedule based on topic difficulty and your exam date
-        </p>
+      <div style={{ marginBottom:24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
+        <div>
+          <h1 style={{ fontSize:24, fontWeight:800, color:'#1e293b' }}>
+            Study Plan
+          </h1>
+          <p style={{ color:'#64748b', fontSize:14, marginTop:4 }}>
+            AI-generated daily schedule based on topic difficulty and your exam date
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, background: '#e2e8f0', padding: 4, borderRadius: 10 }}>
+          <button onClick={() => { setMode('new'); setPlan(null) }}
+            style={{ padding: '8px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
+              background: mode === 'new' ? '#fff' : 'transparent',
+              color: mode === 'new' ? '#6366f1' : '#64748b', fontWeight: 600,
+              boxShadow: mode === 'new' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}>
+            Generate New
+          </button>
+          <button onClick={() => { setMode('saved'); setPlan(null); fetchSavedPlans() }}
+            style={{ padding: '8px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
+              background: mode === 'saved' ? '#fff' : 'transparent',
+              color: mode === 'saved' ? '#6366f1' : '#64748b', fontWeight: 600,
+              boxShadow: mode === 'saved' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}>
+            Saved Plans
+          </button>
+        </div>
       </div>
 
-      {/* Setup card */}
+      {mode === 'new' ? (
+        <>
+          {/* Setup card */}
       <div style={{ background:'#fff', border:'1.5px solid #e2e8f0',
         borderRadius:16, padding:'1.5rem', marginBottom:24,
         boxShadow:'0 2px 8px rgba(0,0,0,0.05)' }}>
@@ -201,6 +234,42 @@ export default function StudyPlan({ user }) {
           <div style={{ fontSize:13, marginTop:6 }}>
             The AI will create a day-by-day schedule based on topic difficulty
           </div>
+        </div>
+      )}
+        </>
+      ) : (
+        <div>
+          {loadingSaved ? (
+            <div style={{ textAlign:'center', padding:'4rem', color:'#64748b' }}>Loading saved plans...</div>
+          ) : savedPlans.length === 0 ? (
+            <div style={{ textAlign:'center', padding:'4rem', color:'#64748b', background:'#fff', borderRadius:16, border:'1px solid #e2e8f0' }}>
+              No saved plans found. Generate one first!
+            </div>
+          ) : (
+             <div style={{ display:'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap:16 }}>
+               {savedPlans.map(sp => (
+                 <div key={sp.id} style={{ background:'#fff', padding:'1.5rem', borderRadius:16, border:'1.5px solid #e2e8f0', cursor:'pointer', transition:'all 0.2s', boxShadow:'0 2px 4px rgba(0,0,0,0.02)' }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = '#6366f1'; e.currentTarget.style.transform = 'translateY(-2px)' }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.transform = 'translateY(0)' }}
+                      onClick={() => { setPlan(sp.plan_data); setMode('new'); setActiveTab('plan'); }}>
+                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+                     <div style={{ fontWeight: 700, fontSize: 16, color: '#1e293b' }}>
+                       {sp.subject_name}
+                     </div>
+                     <span style={{ fontSize: 12, background: '#eef2ff', color: '#6366f1', padding: '2px 8px', borderRadius: 99, fontWeight: 600 }}>
+                       {sp.plan_data?.exam_name || 'Exam'}
+                     </span>
+                   </div>
+                   <div style={{ fontSize: 13, color: '#475569', marginBottom: 6 }}>
+                     📅 {sp.plan_data?.study_days} study days • {sp.plan_data?.total_topics} topics
+                   </div>
+                   <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                     Generated on {new Date(sp.created_at).toLocaleDateString()}
+                   </div>
+                 </div>
+               ))}
+             </div>
+          )}
         </div>
       )}
     </div>

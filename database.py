@@ -55,6 +55,7 @@ def create_tables():
                 stream       TEXT    NOT NULL,
                 streak       INTEGER DEFAULT 0,
                 xp           INTEGER DEFAULT 0,
+                last_login_date DATE,
                 created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         """)
@@ -191,6 +192,19 @@ def create_tables():
             )
         """)
 
+        # ── Study plans ────────────────────────────────────
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS study_plans (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id      INTEGER NOT NULL,
+                subject_id   INTEGER NOT NULL,
+                plan_data    TEXT NOT NULL,
+                created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (subject_id) REFERENCES subjects(id)
+            )
+        """)
+
     print("All tables created successfully")
 
 
@@ -227,9 +241,17 @@ def get_user_by_id(user_id: int) -> dict:
 def update_streak_xp(user_id: int, streak: int, xp: int):
     with get_db() as db:
         db.execute("""
-            UPDATE users SET streak = ?, xp = xp + ?
+            UPDATE users SET streak = streak + ?, xp = xp + ?
             WHERE id = ?
         """, (streak, xp, user_id))
+
+def update_user_streak(user_id: int, new_streak: int):
+    with get_db() as db:
+        db.execute("UPDATE users SET streak = ? WHERE id = ?", (new_streak, user_id))
+
+def update_last_login(user_id: int, date_str: str):
+    with get_db() as db:
+        db.execute("UPDATE users SET last_login_date = ? WHERE id = ?", (date_str, user_id))
 
 
 # ─────────────────────────────────────────────────────────────
@@ -592,6 +614,29 @@ def get_dashboard_summary(user_id: int) -> dict:
         "quiz_today":    quiz_today,
         "avg_score":     round(avg_score or 0, 1)
     }
+
+# ─────────────────────────────────────────────────────────────
+# Study Plan queries
+# ─────────────────────────────────────────────────────────────
+
+def save_study_plan(user_id: int, subject_id: int, plan_data: str) -> int:
+    with get_db() as db:
+        cursor = db.execute("""
+            INSERT INTO study_plans (user_id, subject_id, plan_data)
+            VALUES (?, ?, ?)
+        """, (user_id, subject_id, plan_data))
+        return cursor.lastrowid
+
+def get_study_plans(user_id: int) -> list:
+    with get_db() as db:
+        rows = db.execute("""
+            SELECT sp.*, s.name as subject_name 
+            FROM study_plans sp
+            JOIN subjects s ON sp.subject_id = s.id
+            WHERE sp.user_id = ?
+            ORDER BY sp.created_at DESC
+        """, (user_id,)).fetchall()
+        return [dict(r) for r in rows]
 
 
 # ─────────────────────────────────────────────────────────────

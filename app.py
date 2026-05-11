@@ -39,6 +39,11 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup():
     db.create_tables()
+    try:
+        with db.get_db() as conn:
+            conn.execute("ALTER TABLE users ADD COLUMN last_login_date DATE")
+    except Exception:
+        pass
     print("LearnFlow API started — database ready")
 
 
@@ -172,12 +177,38 @@ def login(req: LoginRequest):
     user = db.get_user_by_email(req.email)
     if not user or user["password"] != req.password:
         raise HTTPException(401, "Invalid email or password")
+        
+    today = datetime.now().date()
+    today_str = today.isoformat()
+    last_login = user.get("last_login_date")
+    new_streak = user["streak"]
+    
+    if last_login:
+        try:
+            last_date = datetime.strptime(last_login, "%Y-%m-%d").date()
+            if (today - last_date).days == 1:
+                new_streak += 1
+                db.update_user_streak(user["id"], new_streak)
+            elif (today - last_date).days > 1:
+                new_streak = 1
+                db.update_user_streak(user["id"], new_streak)
+            elif (today - last_date).days == 0 and new_streak == 0:
+                new_streak = 1
+                db.update_user_streak(user["id"], new_streak)
+        except Exception:
+            pass
+    else:
+        new_streak = 1
+        db.update_user_streak(user["id"], new_streak)
+        
+    db.update_last_login(user["id"], today_str)
+
     return {
         "message": "Login successful",
         "user_id": user["id"],
         "name":    user["name"],
         "stream":  user["stream"],
-        "streak":  user["streak"],
+        "streak":  new_streak,
         "xp":      user["xp"]
     }
 
@@ -572,7 +603,7 @@ def generate_study_plan(user_id: int, req: StudyPlanRequest):
            else "You're on a comfortable pace.")
     )
 
-    return {
+    plan_response = {
         "subject":         subject["name"],
         "exam_name":       req.exam_name,
         "exam_date":       req.exam_date,
@@ -588,6 +619,22 @@ def generate_study_plan(user_id: int, req: StudyPlanRequest):
         "catchup_advice":  catchup_advice,
         "message":         f"Your {days_to_exam}-day study plan for {subject['name']} — {req.exam_name}"
     }
+    
+    db.save_study_plan(user_id, req.subject_id, json.dumps(plan_response))
+    
+    return plan_response
+
+@app.get("/study-plans/{user_id}")
+def get_saved_plans(user_id: int):
+    get_current_user(user_id)
+    plans = db.get_study_plans(user_id)
+    for p in plans:
+        if p.get("plan_data"):
+            try:
+                p["plan_data"] = json.loads(p["plan_data"])
+            except Exception:
+                pass
+    return {"study_plans": plans}
 
 
 # ── Study log routes ───────────────────────────────────────────

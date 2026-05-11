@@ -11,7 +11,7 @@ const DIFF_BG = {
   1:'#f0fdf4', 2:'#f0fdf4', 3:'#fffbeb', 4:'#fef2f2', 5:'#f5f3ff'
 }
 
-export default function Quiz({ user }) {
+export default function Quiz({ user, onUpdateUser }) {
   const [phase,      setPhase]      = useState('subject')   // subject|topic|quiz|result
   const [subjects,   setSubjects]   = useState([])
   const [topics,     setTopics]     = useState([])
@@ -98,7 +98,11 @@ export default function Quiz({ user }) {
         topic_id: selTopic.id, score, time_spent: timeMins,
         self_rating: rating, difficulty: Math.round(selTopic.difficulty)
       })
-      setXpEarned(r2.data.xp_earned || 0)
+      const xp = r2.data.xp_earned || 0
+      setXpEarned(xp)
+      if (xp > 0 && onUpdateUser) {
+        onUpdateUser({ xp: (user.xp || 0) + xp })
+      }
     } catch (e) { console.error(e) }
     setPhase('result')
   }

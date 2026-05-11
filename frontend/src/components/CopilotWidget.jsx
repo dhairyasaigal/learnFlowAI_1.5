@@ -7,7 +7,7 @@ export default function CopilotWidget({ user }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [messages, setMessages] = useState([
-    { role: 'model', text: 'Hi! I am your AI Copilot. How can I help you study today?' }
+    { role: 'model', text: 'Hi! I am LearnBuddy. How can I help you study today?' }
   ])
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef(null)
@@ -54,7 +54,7 @@ export default function CopilotWidget({ user }) {
             background: 'linear-gradient(135deg, #6366f1, #4f46e5)', color: '#fff',
             padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
           }}>
-            <div style={{ fontWeight: 600, fontSize: 16 }}>✨ AI Study Copilot</div>
+            <div style={{ fontWeight: 600, fontSize: 16 }}>✨ LearnBuddy</div>
             <button onClick={() => setOpen(false)} style={{
               background: 'transparent', border: 'none', color: '#fff', fontSize: 20, cursor: 'pointer'
             }}>×</button>
